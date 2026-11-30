@@ -1,7 +1,7 @@
 import { Body, Controller, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { LlmService } from './llm.service';
-// import { RequirementService } from './requirement.service';
+import { RequirementService } from './requirement.service';
 
 /**
  * LlmController 类 - 处理与语言模型相关的API请求
@@ -16,7 +16,7 @@ export class LlmController {
    */
   constructor(
     private readonly llmService: LlmService,
-    // private readonly requirementService: RequirementService,
+    private readonly requirementService: RequirementService,
   ) {}
 
   /**
@@ -139,5 +139,10 @@ export class LlmController {
   @Post('chain-batch')
   async chainBatch(@Body() body: { inputs: string[] }) {
     return this.llmService.chainBatch(body.inputs);
+  }
+
+  @Post('structured')
+  async structured(@Body() body: { input: string }) {
+    return this.requirementService.extract(body.input);
   }
 }

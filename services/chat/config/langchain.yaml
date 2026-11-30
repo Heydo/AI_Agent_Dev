@@ -1,6 +1,6 @@
 llm:
-  provider: openai
-  model: gpt-5.4
+  provider: deepseek
+  model: deepseek-flash
   temperature: 0
   maxTokens: 800
 
