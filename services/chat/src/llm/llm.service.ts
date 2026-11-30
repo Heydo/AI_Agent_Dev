@@ -3,11 +3,17 @@ import { createChatModel } from './model.factory';
 import {
   HumanMessage,
   SystemMessage,
+  ToolMessage,
   type BaseMessage,
 } from '@langchain/core/messages';
 import { requirementPrompt } from './requirement.prompt-builder';
 // 3.6 构建的调用链：提示模板 → 模型 → 字符串解析器，模块级单例，可复用
 import { requirementChain } from './requirement.chain';
+import type { StructuredToolInterface } from '@langchain/core/tools';
+import {
+  checkConstraintValidityTool,
+  lookupEntityDefinitionTool,
+} from './tools/basic.tools';
 
 /**
  * LlmService 服务类，提供与语言模型交互的服务
@@ -142,5 +148,56 @@ export class LlmService {
     );
     // 输出顺序与 inputs 一致，补上 index 便于前端核对
     return results.map((result, i) => ({ index: i + 1, result }));
+  }
+
+  async toolBindDemo(input: string) {
+    const modelWithTools = this.model.bindTools([
+      checkConstraintValidityTool,
+      lookupEntityDefinitionTool,
+    ]);
+
+    const response = await modelWithTools.invoke([
+      new SystemMessage('你可以按需要调用工具来校验约束和查询实体定义。'),
+      new HumanMessage(`请分析下面需求：${input}`),
+    ]);
+
+    return {
+      result: response.content.toString(),
+      toolCalls: response.tool_calls,
+    };
+  }
+
+  async toolLoopDemo(input: string) {
+    const tools: StructuredToolInterface[] = [
+      checkConstraintValidityTool,
+      lookupEntityDefinitionTool,
+    ];
+    const toolMap = Object.fromEntries(tools.map((t) => [t.name, t]));
+    const modelWithTools = this.model.bindTools(tools);
+
+    const messages: BaseMessage[] = [
+      new SystemMessage('你可以调用工具来帮助完成需求抽取后的校验。'),
+      new HumanMessage(
+        `先抽取 action、constraints、entities，再按需要调用工具：${input}`,
+      ),
+    ];
+
+    const firstResponse = await modelWithTools.invoke(messages);
+    messages.push(firstResponse);
+
+    for (const toolCall of firstResponse.tool_calls ?? []) {
+      const targetTool = toolMap[toolCall.name];
+      if (!targetTool) continue;
+      const toolResult = await targetTool.invoke(toolCall.args);
+      messages.push(
+        new ToolMessage({
+          tool_call_id: toolCall.id ?? '',
+          content: JSON.stringify(toolResult),
+        }),
+      );
+    }
+
+    const finalResponse = await modelWithTools.invoke(messages);
+    return { result: finalResponse.content };
   }
 }

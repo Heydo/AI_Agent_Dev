@@ -21,8 +21,9 @@ export class AppController {
     return this.appService.getHello();
   }
 
-  @Post('structured')
-  async structured(@Body() body: { input: string }) {
+  // 3.9 能力收束：把整条链路落到统一业务入口
+  @Post('/requirement/extract')
+  async extract(@Body() body: { input: string }) {
     return this.requirementService.extract(body.input);
   }
 }

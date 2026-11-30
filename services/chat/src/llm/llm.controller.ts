@@ -145,4 +145,30 @@ export class LlmController {
   async structured(@Body() body: { input: string }) {
     return this.requirementService.extract(body.input);
   }
+
+  /**
+   * 绑定工具后只请求一次模型，观察模型是否在 tool_calls 中提出调用
+   *
+   * 调用方式：POST /api/langchain/tool-bind，body 为 { "input": "..." }
+   * 这里不执行工具函数：bindTools() 只是把工具清单随请求发出去。
+   *
+   * @param body 包含 input 字符串的对象
+   */
+  @Post('tool-bind')
+  async toolBind(@Body() body: { input: string }) {
+    return this.llmService.toolBindDemo(body.input);
+  }
+
+  /**
+   * 完整工具执行闭环：模型提出调用 → 后端执行 → ToolMessage 回填 → 再请求模型
+   *
+   * 调用方式：POST /api/langchain/tool-loop，body 为 { "input": "..." }
+   * 适合需要看最终答复的场景；tool-bind 只看调用意图。
+   *
+   * @param body 包含 input 字符串的对象
+   */
+  @Post('tool-loop')
+  async toolLoop(@Body() body: { input: string }) {
+    return this.llmService.toolLoopDemo(body.input);
+  }
 }

@@ -5,9 +5,18 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // 只放行本地 Web（开发环境）
+  // 开发期放行本机与局域网来源；生产用 CORS_ORIGIN 显式指定
+  const devOrigin =
+    /^http:\/\/(?:localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}):\d+$/;
+
+  const corsOrigins = process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean)
+    : [devOrigin];
+
   app.enableCors({
-    origin: process.env.CORS_ORIGIN || 'http://localhost:3002',
+    origin: corsOrigins,
     credentials: true,
   });
 
