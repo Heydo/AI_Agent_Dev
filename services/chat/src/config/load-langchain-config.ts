@@ -42,14 +42,18 @@ export function loadLangChainConfig(): LangChainAppConfig {
  * @returns {object} 包含所有API密钥和基础URL配置的对象
  */
 export function getApiKeys() {
+  // 优先读 DEEPSEEK_API_KEY；保留 OPENAI_API_KEY 作为兼容旧配置的后备
+  // 两者只是同一个 OpenAI 兼容协议的凭据，接入 DeepSeek 时用前者语义更清楚
+  const deepseekApiKey =
+    process.env.DEEPSEEK_API_KEY ?? process.env.OPENAI_API_KEY ?? '';
+
   return {
-    // OpenAI API密钥，如果环境变量不存在则使用空字符串作为默认值
-    openaiApiKey: process.env.OPENAI_API_KEY ?? '',
-    // OpenAI API基础URL配置
-    openaiBaseUrl: process.env.OPENAI_BASE_URL,
-    // 嵌入模型API密钥，优先使用EMBEDDING_API_KEY，如果不存在则使用OPENAI_API_KEY
-    embeddingApiKey:
-      process.env.EMBEDDING_API_KEY ?? process.env.OPENAI_API_KEY ?? '',
+    // DeepSeek API密钥，如果环境变量不存在则使用空字符串作为默认值
+    deepseekApiKey,
+    // OpenAI 兼容协议的接口地址，DeepSeek 官方为 https://api.deepseek.com/v1
+    baseUrl: process.env.DEEPSEEK_BASE_URL ?? process.env.OPENAI_BASE_URL,
+    // 嵌入模型API密钥，优先使用EMBEDDING_API_KEY，如果不存在则复用对话模型的密钥
+    embeddingApiKey: process.env.EMBEDDING_API_KEY ?? deepseekApiKey,
     // 向量数据库的URL配置
     vectorDbUrl: process.env.VECTOR_DB_URL,
     // 向量数据库的API密钥配置
